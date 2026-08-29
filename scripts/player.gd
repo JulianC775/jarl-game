@@ -10,6 +10,17 @@ extends CharacterBody3D
 ## jarl.glb is authored facing +Z, so it needs 180 to face its direction of travel.
 @export_range(-180.0, 180.0, 90.0) var model_yaw_offset_degrees := 0.0
 
+@export_group("Bunny hop")
+## Jumping again within this long of landing chains the hop. Linger longer and the
+## chain breaks, which is the whole risk of the mechanic.
+@export var bhop_window := 0.18
+## Jump pressed this soon before touching down still fires on landing, so the timing
+## is forgiving enough to actually chain.
+@export var jump_buffer := 0.15
+## Speed gained per chained hop, as a fraction of base speed.
+@export var speed_per_hop := 0.09
+@export var max_bhop_streak := 15
+
 ## Cross-fade lengths between clips, in seconds. Landing gets the longer fade because
 ## the jump clip is cut off mid-pose, so it has further to travel to reach the walk cycle.
 const BLEND_TO_JUMP := 0.12
@@ -31,6 +42,11 @@ const JUMP_ANIM := "Jump"
 ## Tracks the takeoff edge so the jump clip fires once instead of restarting every
 ## airborne frame -- a non-looping animation clears current_animation when it ends.
 var _was_on_floor := true
+
+## Consecutive chained hops. Drives both the speed bonus and the on-screen counter.
+var bhop_streak := 0
+var _ground_time := 0.0
+var _jump_buffer_timer := 0.0
 
 
 func _ready() -> void:
@@ -59,17 +75,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	var on_floor := is_on_floor()
+	if not on_floor:
 		velocity += get_gravity() * delta
 
-	if Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = jump_velocity
+	_update_bhop(on_floor, delta)
 
 	# Input is camera-relative: "forward" means away from the camera, not a fixed axis.
 	# The pivot carries yaw only, so its basis is already flat.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (camera_pivot.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var base := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var speed := base * bhop_multiplier()
 
 	var target := direction * speed
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta * speed)
@@ -79,6 +96,37 @@ func _physics_process(delta: float) -> void:
 
 	_face_travel_direction(direction, delta)
 	_update_animation()
+
+
+## Chains jumps into momentum. The buffer lets the player press jump slightly early,
+## which is what makes a hop chain land consistently instead of by luck.
+func _update_bhop(on_floor: bool, delta: float) -> void:
+	_ground_time = _ground_time + delta if on_floor else 0.0
+
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer_timer = jump_buffer
+	else:
+		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
+
+	# Standing about breaks the chain, even before the next jump.
+	if on_floor and _ground_time > bhop_window:
+		bhop_streak = 0
+
+	if on_floor and _jump_buffer_timer > 0.0:
+		# A hop taken straight off the landing extends the chain; a standing jump
+		# starts from nothing.
+		bhop_streak = mini(bhop_streak + 1, max_bhop_streak) if _ground_time <= bhop_window else 0
+		_jump_buffer_timer = 0.0
+		_ground_time = 0.0
+		velocity.y = jump_velocity
+
+
+func bhop_multiplier() -> float:
+	return 1.0 + bhop_streak * speed_per_hop
+
+
+func planar_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
 
 
 ## Turns the mesh toward where it is heading. The body itself never rotates, so

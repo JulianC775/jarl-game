@@ -8,6 +8,8 @@ const DEATH_Y := 0.9
 @onready var spawner: Node3D = $Platforms
 @onready var score_label: Label = $HUD/ScoreLabel
 @onready var best_label: Label = $HUD/BestLabel
+@onready var speed_label: Label = $HUD/SpeedLabel
+@onready var streak_label: Label = $HUD/StreakLabel
 @onready var death_panel: CenterContainer = $HUD/DeathPanel
 @onready var result_label: Label = $HUD/DeathPanel/VBox/Result
 @onready var lava: MeshInstance3D = $Lava
@@ -33,10 +35,23 @@ func _process(delta: float) -> void:
 	if alive:
 		elapsed += delta
 		score_label.text = "%.1fs" % elapsed
+		_update_momentum_hud()
 		if player.global_position.y < DEATH_Y:
 			_die()
 	elif Input.is_action_just_pressed("ui_accept"):
 		get_tree().reload_current_scene()
+
+
+func _update_momentum_hud() -> void:
+	speed_label.text = "%.1f m/s" % player.planar_speed()
+	var streak: int = player.bhop_streak
+	if streak <= 0:
+		streak_label.text = ""
+		return
+	streak_label.text = "x%d  BHOP" % streak
+	# Runs hotter as the chain grows, so the payoff is legible at a glance.
+	var heat := clampf(float(streak) / float(player.max_bhop_streak), 0.0, 1.0)
+	streak_label.modulate = Color(1.0, lerpf(0.92, 0.30, heat), lerpf(0.55, 0.12, heat))
 
 
 func _die() -> void:
@@ -50,6 +65,7 @@ func _die() -> void:
 		_save_best(best)
 	result_label.text = "%.1fs        best  %.1fs" % [elapsed, best]
 	best_label.text = "Best  %.1fs" % best
+	streak_label.text = ""
 	death_panel.show()
 
 

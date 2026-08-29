@@ -20,6 +20,19 @@ disappearing platforms and survive as long as you can.
 | `Esc` | Release mouse cursor (click to recapture) |
 | `Space` | Restart, once dead |
 
+## Bunny hopping
+
+Jump again within `bhop_window` (0.18s) of landing to chain a hop. Each link adds
+`speed_per_hop` (9%) to your movement speed, up to `max_bhop_streak` (15) for a
+2.35x top speed. Linger on the ground past the window and the chain breaks
+instantly, dropping you back to base speed.
+
+`jump_buffer` (0.15s) means a jump pressed slightly *before* touchdown still fires on
+landing, which is what makes chaining land consistently rather than by luck.
+
+Momentum never threatens the reachability guarantee: the spawner sizes gaps against
+`walk_speed`, so extra speed only ever buys more reach than the level demands.
+
 ## The reachability guarantee
 
 `spawner.gd` derives the player's real jump reach from the exported `jump_velocity`,
