@@ -1,14 +1,18 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/spawner.gd" id="2_spawner"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
-sky_top_color = Color(0.04, 0.03, 0.07, 1)
-sky_horizon_color = Color(0.36, 0.13, 0.05, 1)
-ground_bottom_color = Color(0.22, 0.05, 0.02, 1)
-ground_horizon_color = Color(0.36, 0.13, 0.05, 1)
+sky_top_color = Color(0.02, 0.02, 0.06, 1)
+sky_horizon_color = Color(0.22, 0.08, 0.06, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.03, 0.02, 0.03, 1)
+ground_horizon_color = Color(0.22, 0.08, 0.06, 1)
+ground_curve = 0.08
+sun_angle_max = 25.0
+sun_curve = 0.08
 
 [sub_resource type="Sky" id="Sky_world"]
 sky_material = SubResource("ProceduralSkyMaterial_sky")
@@ -17,20 +21,52 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 background_mode = 2
 sky = SubResource("Sky_world")
 ambient_light_source = 3
+ambient_light_sky_contribution = 0.6
 tonemap_mode = 2
+tonemap_exposure = 0.95
+glow_enabled = true
+glow_intensity = 0.5
+glow_strength = 1.1
+glow_bloom = 0.12
+glow_hdr_threshold = 1.1
 fog_enabled = true
-fog_light_color = Color(0.5, 0.16, 0.06, 1)
-fog_density = 0.011
+fog_light_color = Color(0.42, 0.13, 0.05, 1)
+fog_density = 0.0035
+fog_sky_affect = 0.0
+fog_height = 1.5
+fog_height_density = 0.28
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_lava"]
 size = Vector2(400, 400)
 
+[sub_resource type="Gradient" id="Gradient_lava"]
+offsets = PackedFloat32Array(0, 0.42, 0.62, 0.82, 1)
+colors = PackedColorArray(0.03, 0.02, 0.02, 1, 0.14, 0.04, 0.03, 1, 0.55, 0.09, 0.02, 1, 1, 0.33, 0.03, 1, 1, 0.86, 0.42, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_lava"]
+noise_type = 2
+frequency = 0.021
+fractal_octaves = 4
+fractal_lacunarity = 2.1
+cellular_jitter = 0.9
+cellular_return_type = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_lava"]
+width = 512
+height = 512
+seamless = true
+color_ramp = SubResource("Gradient_lava")
+noise = SubResource("FastNoiseLite_lava")
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lava"]
-albedo_color = Color(0.5, 0.09, 0.02, 1)
-roughness = 0.55
+albedo_color = Color(0.85, 0.8, 0.78, 1)
+albedo_texture = SubResource("NoiseTexture2D_lava")
+roughness = 0.68
 emission_enabled = true
-emission = Color(1, 0.35, 0.05, 1)
-emission_energy_multiplier = 2.5
+emission = Color(1, 0.62, 0.3, 1)
+emission_energy_multiplier = 1.5
+emission_texture = SubResource("NoiseTexture2D_lava")
+uv1_scale = Vector3(26, 26, 1)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_game")

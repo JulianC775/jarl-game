@@ -28,6 +28,12 @@ candidate platform. It then keeps at least `min_escape_routes` (2) platforms tha
 both reachable from where the player stands and will outlive the jump, re-checked
 every physics frame.
 
+Height variation stays gentle for the first `height_calm_seconds` (70s), then opens up
+over the next minute. Climbing is capped by physics rather than taste: above roughly
++0.94m no gap wide enough to fit a platform is still reachable, so the spread grows
+mostly downward, with a pull back toward mid-band so drops cannot ratchet the level
+into the lava.
+
 Retuning the player retunes the level automatically -- the spawner reads the
 character's own values rather than hardcoding distances.
 

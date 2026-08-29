@@ -18,6 +18,16 @@ const PLATFORM_SIZE := 2.5
 ## never drops the count to zero, so the guarantee never even briefly lapses.
 @export var min_escape_routes := 2
 @export var start_height := 4.0
+## Platforms stay inside this vertical band.
+@export var min_height := 3.0
+@export var max_height := 10.0
+## Height variation stays gentle until this point, then opens up over
+## height_ramp_seconds. Rising is capped by physics: past roughly +0.9m no
+## reachable gap exists, so the spread grows mostly downward.
+@export var height_calm_seconds := 70.0
+@export var height_ramp_seconds := 60.0
+@export var height_up_max := 0.9
+@export var height_down_max := 3.2
 
 var _player: CharacterBody3D
 var _gravity := 9.8
@@ -86,15 +96,23 @@ func _update_anchor() -> void:
 ## The core promise of the level: from wherever the player is standing there are
 ## always platforms they can reach that will outlast the jump.
 func _ensure_escape() -> void:
+	# Fill to quota within this frame rather than one per frame. The anchor can jump
+	# a long way the instant the player lands somewhere new, and a one-per-frame
+	# refill leaves that first frame short.
+	var guard := 0
+	while _count_routes() < min_escape_routes and guard < min_escape_routes + 2:
+		guard += 1
+		_spawn_from(_anchor_pos, true)
+
+
+func _count_routes() -> int:
 	var routes := 0
 	for p in _live_platforms():
 		if p == _anchor or not p.is_viable(escape_min_life):
 			continue
 		if _is_reachable(_anchor_pos, p.global_position):
 			routes += 1
-	# One spawn per frame keeps it from bursting when several expire together.
-	if routes < min_escape_routes:
-		_spawn_from(_anchor_pos, true)
+	return routes
 
 
 func _top_up() -> void:
@@ -118,7 +136,7 @@ func _spawn_from(origin: Vector3, urgent: bool) -> void:
 	# guarantee flicker in and out instead of holding.
 	var life := maxf(_current_lifetime(), escape_min_life + 2.5) if urgent else -1.0
 	for attempt in 18:
-		var target_y := clampf(origin.y + randf_range(-1.2, 0.5), 2.5, 8.0)
+		var target_y := _pick_height(origin.y)
 		var allowed := _reach_for_height(target_y - origin.y) * reach_safety
 		if allowed < PLATFORM_SIZE + 0.6:
 			continue
@@ -158,6 +176,23 @@ func _live_platforms() -> Array:
 		if c is Platform and not c.is_queued_for_deletion():
 			out.append(c)
 	return out
+
+
+## 0 while the level is still calm, ramping to 1 once height variation is in full swing.
+func _height_spread() -> float:
+	return clampf((_elapsed - height_calm_seconds) / height_ramp_seconds, 0.0, 1.0)
+
+
+func _pick_height(origin_y: float) -> float:
+	var spread := _height_spread()
+	var up := lerpf(0.25, height_up_max, spread)
+	var down := lerpf(0.5, height_down_max, spread)
+	# Steer back toward the middle of the band. Drops are far larger than climbs,
+	# so without this the level would ratchet down onto the floor and flatten out.
+	var t := inverse_lerp(min_height, max_height, origin_y)
+	down *= clampf(t * 1.8, 0.2, 1.0)
+	up *= clampf((1.0 - t) * 1.8, 0.2, 1.0)
+	return clampf(origin_y + randf_range(-down, up), min_height, max_height)
 
 
 func _difficulty() -> float:
