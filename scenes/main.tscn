@@ -1,100 +1,99 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/spawner.gd" id="2_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.04, 0.03, 0.07, 1)
+sky_horizon_color = Color(0.36, 0.13, 0.05, 1)
+ground_bottom_color = Color(0.22, 0.05, 0.02, 1)
+ground_horizon_color = Color(0.36, 0.13, 0.05, 1)
 
-[sub_resource type="Sky" id="Sky_sky"]
+[sub_resource type="Sky" id="Sky_world"]
 sky_material = SubResource("ProceduralSkyMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 2
-sky = SubResource("Sky_sky")
+sky = SubResource("Sky_world")
+ambient_light_source = 3
 tonemap_mode = 2
-ssao_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.5, 0.16, 0.06, 1)
+fog_density = 0.011
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
-size = Vector2(80, 80)
+[sub_resource type="PlaneMesh" id="PlaneMesh_lava"]
+size = Vector2(400, 400)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.32, 0.36, 0.31, 1)
-roughness = 0.9
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(80, 1, 80)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_landmark"]
-albedo_color = Color(0.55, 0.47, 0.38, 1)
-roughness = 0.8
-
-[sub_resource type="BoxMesh" id="BoxMesh_pillar_a"]
-size = Vector3(2, 3, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_pillar_a"]
-size = Vector3(2, 3, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_pillar_b"]
-size = Vector3(2, 2, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_pillar_b"]
-size = Vector3(2, 2, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ramp"]
-size = Vector3(6, 0.5, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_ramp"]
-size = Vector3(6, 0.5, 8)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lava"]
+albedo_color = Color(0.5, 0.09, 0.02, 1)
+roughness = 0.55
+emission_enabled = true
+emission = Color(1, 0.35, 0.05, 1)
+emission_energy_multiplier = 2.5
 
 [node name="Main" type="Node3D"]
+script = ExtResource("1_game")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_world")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.86, 0.35, -0.37, 0, 0.72, 0.69, 0.51, -0.6, 0.62, 0, 12, 0)
+transform = Transform3D(0.86, 0.35, -0.37, 0, 0.72, 0.69, 0.51, -0.6, 0.62, 0, 18, 0)
+light_color = Color(1, 0.85, 0.72, 1)
+light_energy = 0.7
 shadow_enabled = true
 
-[node name="Floor" type="StaticBody3D" parent="."]
+[node name="Lava" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_lava")
+surface_material_override/0 = SubResource("StandardMaterial3D_lava")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("PlaneMesh_floor")
-surface_material_override/0 = SubResource("StandardMaterial3D_floor")
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-shape = SubResource("BoxShape3D_floor")
+[node name="Platforms" type="Node3D" parent="."]
+script = ExtResource("2_spawner")
+player_path = NodePath("../Player")
 
-[node name="Landmarks" type="Node3D" parent="."]
+[node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="PillarA" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.5, -6)
+[node name="ScoreLabel" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 16.0
+offset_right = 420.0
+offset_bottom = 68.0
+theme_override_font_sizes/font_size = 38
+text = "0.0s"
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/PillarA"]
-mesh = SubResource("BoxMesh_pillar_a")
-surface_material_override/0 = SubResource("StandardMaterial3D_landmark")
+[node name="BestLabel" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 66.0
+offset_right = 420.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 20
+text = "Best  0.0s"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/PillarA"]
-shape = SubResource("BoxShape3D_pillar_a")
+[node name="DeathPanel" type="CenterContainer" parent="HUD"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PillarB" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1, 4)
+[node name="VBox" type="VBoxContainer" parent="HUD/DeathPanel"]
+theme_override_constants/separation = 14
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/PillarB"]
-mesh = SubResource("BoxMesh_pillar_b")
-surface_material_override/0 = SubResource("StandardMaterial3D_landmark")
+[node name="Title" type="Label" parent="HUD/DeathPanel/VBox"]
+theme_override_font_sizes/font_size = 64
+text = "LAVA"
+horizontal_alignment = 1
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/PillarB"]
-shape = SubResource("BoxShape3D_pillar_b")
+[node name="Result" type="Label" parent="HUD/DeathPanel/VBox"]
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 1
 
-[node name="Ramp" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(1, 0, 0, 0, 0.9397, -0.342, 0, 0.342, 0.9397, 0, 1.133, -14)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Ramp"]
-mesh = SubResource("BoxMesh_ramp")
-surface_material_override/0 = SubResource("StandardMaterial3D_landmark")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/Ramp"]
-shape = SubResource("BoxShape3D_ramp")
-
-[node name="Player" parent="." instance=ExtResource("1_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+[node name="Hint" type="Label" parent="HUD/DeathPanel/VBox"]
+theme_override_font_sizes/font_size = 20
+text = "Press Space to try again"
+horizontal_alignment = 1

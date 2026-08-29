@@ -1,6 +1,7 @@
 # Jarl
 
-A Godot 4 third-person prototype.
+An endless third-person jump game. The ground is lava; float-hop between
+disappearing platforms and survive as long as you can.
 
 ## Running
 
@@ -17,10 +18,26 @@ A Godot 4 third-person prototype.
 | `Space` | Jump |
 | `Shift` | Sprint |
 | `Esc` | Release mouse cursor (click to recapture) |
+| `Space` | Restart, once dead |
+
+## The reachability guarantee
+
+`spawner.gd` derives the player's real jump reach from the exported `jump_velocity`,
+`walk_speed` and project gravity, accounting for the height difference to each
+candidate platform. It then keeps at least `min_escape_routes` (2) platforms that are
+both reachable from where the player stands and will outlive the jump, re-checked
+every physics frame.
+
+Retuning the player retunes the level automatically -- the spawner reads the
+character's own values rather than hardcoding distances.
 
 ## Layout
 
-- `scenes/main.tscn` — world: floor, lighting, sky, two pillars, a walkable ramp, player instance.
+- `scenes/main.tscn` — the level: lava plane, lighting, HUD, spawner, player instance.
+- `scenes/platform.tscn` / `scripts/platform.gd` — one platform: counts down, flashes
+  faster as it runs out, then vanishes.
+- `scripts/spawner.gd` — spawns platforms and enforces the core guarantee (below).
+- `scripts/game.gd` — survival timer, lava death, high score in `user://highscore.save`.
 - `scenes/player.tscn` — `CharacterBody3D` with capsule collider, the `jarl.glb` model, and a
   `CameraPivot` → `SpringArm3D` → `Camera3D` chain for the orbiting third-person camera.
 - `scripts/player.gd` — camera-relative movement, camera orbit, gravity, jump, model turning,
