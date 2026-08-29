@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c6ay0l2058mde"
+uid="uid://cif0rixvo7mqu"
 path="res://.godot/imported/jarl.glb-18f426096a3d03f949d66405fcf8b048.scn"
 
 [deps]
@@ -35,7 +35,7 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path=""
+import_script/path="res://scripts/jarl_import.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""

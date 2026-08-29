@@ -11,7 +11,7 @@ const PLATFORM_SIZE := 2.5
 @export var ramp_seconds := 100.0
 ## Fraction of the true jump reach we are willing to demand. Keeps every required
 ## jump comfortably inside what the player can actually do at walking speed.
-@export var reach_safety := 0.85
+@export var reach_safety := 0.88
 ## A platform needs at least this long left to count as somewhere worth jumping to.
 @export var escape_min_life := 2.0
 ## Reachable platforms kept available at all times. Holding two means one ageing out
@@ -112,7 +112,7 @@ func _top_up() -> void:
 func _spawn_from(origin: Vector3, urgent: bool) -> void:
 	var d := _difficulty()
 	# Urgent spawns sit closer in: this is the lifeline, not a stretch goal.
-	var frac := lerpf(0.4, 0.7, d) if urgent else lerpf(0.45, 0.85, d)
+	var frac := lerpf(0.5, 0.8, d) if urgent else lerpf(0.65, 0.98, d)
 	# A lifeline must stay viable long enough to actually be used. At full difficulty
 	# the normal lifetime is barely above escape_min_life, which would make the
 	# guarantee flicker in and out instead of holding.
