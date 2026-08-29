@@ -1,6 +1,6 @@
 # Jarl
 
-A Godot 4 first-person prototype.
+A Godot 4 third-person prototype.
 
 ## Running
 
@@ -13,16 +13,23 @@ A Godot 4 first-person prototype.
 | Input | Action |
 | --- | --- |
 | `W` `A` `S` `D` | Move |
-| Mouse | Look |
+| Mouse | Orbit camera |
 | `Space` | Jump |
 | `Shift` | Sprint |
 | `Esc` | Release mouse cursor (click to recapture) |
 
 ## Layout
 
-- `scenes/main.tscn` — world: floor, lighting, sky, a few landmark blocks, player instance.
-- `scenes/player.tscn` — `CharacterBody3D` with capsule collider, head pivot, and camera.
-- `scripts/player.gd` — movement, mouse look, gravity, jump.
+- `scenes/main.tscn` — world: floor, lighting, sky, two pillars, a walkable ramp, player instance.
+- `scenes/player.tscn` — `CharacterBody3D` with capsule collider, the `jarl.glb` model, and a
+  `CameraPivot` → `SpringArm3D` → `Camera3D` chain for the orbiting third-person camera.
+- `scripts/player.gd` — camera-relative movement, camera orbit, gravity, jump, model turning,
+  and walk-animation playback.
+- `jarl.glb` — character model. Its `Walk` clip is set to loop via `jarl.glb.import`.
+
+If the character appears to walk backwards, set `model_yaw_offset_degrees` to 180 on the
+Player node in the Inspector — the model's authored facing direction is the only thing that
+decides this.
 
 Input actions (`move_forward`, `move_back`, `move_left`, `move_right`, `jump`, `sprint`) are
 defined in `project.godot` under `[input]` and remappable via **Project > Project Settings > Input Map**.
